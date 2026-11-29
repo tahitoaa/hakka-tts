@@ -110,6 +110,17 @@ num_languages = num_languages + 1
         "        num_workers=16,\n",
         "        num_workers=min(16, os.cpu_count() or 2),  # [hakka] Colab : 2 processeurs\n",
     )
+    # matplotlib >= 3.10 n'a plus canvas.tostring_rgb : l'image TensorBoard du
+    # spectrogramme plantait au premier pas de chaque époque.
+    utils_py = melo_root / "melo" / "utils.py"
+    text = utils_py.read_text(encoding="utf-8")
+    old = ('    data = np.fromstring(fig.canvas.tostring_rgb(), dtype=np.uint8, sep="")\n'
+           '    data = data.reshape(fig.canvas.get_width_height()[::-1] + (3,))\n')
+    new = "    data = np.asarray(fig.canvas.buffer_rgba())[:, :, :3].copy()  # [hakka] matplotlib récent\n"
+    if new not in text:
+        if text.count(old) != 2:
+            sys.exit(f"{utils_py} : texte attendu introuvable, version de MeloTTS différente ?")
+        utils_py.write_text(text.replace(old, new), encoding="utf-8")
     print(f"MeloTTS modifié : {len(hakka_symbols())} symboles hakka ajoutés.")
 
 
