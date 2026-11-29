@@ -14,6 +14,7 @@ Usage :
 Sorties dans --out (défaut : data/) :
     metadata.csv : fichier|pinyin|phonemes|tons|durée
     errors.csv   : fichiers dont l'étiquette n'a pas pu être analysée
+    excluded.csv : entrées écartées par config/corpus_overrides.yaml
     coverage.txt : syllabes, initiales, finales et tons couverts ou absents
 """
 from __future__ import annotations
@@ -27,12 +28,14 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import yaml  # noqa: E402
 from hakka_g2p import G2PError, HakkaG2P  # noqa: E402
 
 AUDIO_EXT = {".wav", ".mp3", ".m4a", ".flac", ".ogg", ".opus", ".aac"}
 
 
 EREO_CORPORA = ("wordCorpus.json", "expressionCorpus.json")
+DEFAULT_OVERRIDES = Path(__file__).resolve().parent.parent / "config" / "corpus_overrides.yaml"
 
 
 def duration(path: Path) -> float | None:
@@ -46,14 +49,22 @@ def duration(path: Path) -> float | None:
         return None
 
 
-def load_ereo(export_dir: Path) -> tuple[list[Path], dict[str, str]]:
+def load_ereo(
+    export_dir: Path, overrides: Path | None = DEFAULT_OVERRIDES
+) -> tuple[list[Path], dict[str, str], list[tuple[Path, str, str]]]:
     """Fichiers et étiquettes d'un export e_reo.
 
     Chaque entrée de wordCorpus.json / expressionCorpus.json a un champ
     `audio` (UUID = nom du fichier) et `translations.target` (ex.
     "a¹kiu¹ 阿舅"), que HakkaG2P sait lire directement.
+
+    `overrides` (config/corpus_overrides.yaml) corrige des étiquettes et
+    écarte des entrées ; les entrées écartées sont renvoyées à part.
     """
-    files, labels = [], {}
+    ov = yaml.safe_load(overrides.read_text(encoding="utf-8")) if overrides else {}
+    corrections = (ov or {}).get("corrections") or {}
+    exclude = (ov or {}).get("exclude") or {}
+    files, labels, excluded = [], {}, []
     for name in EREO_CORPORA:
         corpus = json.loads((export_dir / name).read_text(encoding="utf-8"))
         for entry in corpus.values():
@@ -62,9 +73,12 @@ def load_ereo(export_dir: Path) -> tuple[list[Path], dict[str, str]]:
             if not audio:
                 continue
             f = export_dir / audio
+            if audio in exclude:
+                excluded.append((f, target, exclude[audio]))
+                continue
             files.append(f)
-            labels[f.name] = target
-    return files, labels
+            labels[f.name] = corrections.get(audio, target)
+    return files, labels, excluded
 
 
 def load_labels(labels: Path | None, audio_files: list[Path]) -> dict[str, str]:
@@ -90,8 +104,9 @@ def main() -> None:
     args = ap.parse_args()
 
     g2p = HakkaG2P()
+    excluded = []
     if args.ereo_dir:
-        files, labels = load_ereo(args.ereo_dir)
+        files, labels, excluded = load_ereo(args.ereo_dir)
     else:
         files = sorted(p for p in args.audio_dir.rglob("*") if p.suffix.lower() in AUDIO_EXT)
         labels = load_labels(args.labels, files)
@@ -128,11 +143,14 @@ def main() -> None:
             w.writerow([f, text, ph, tn, f"{d:.2f}" if d else ""])
     with (args.out / "errors.csv").open("w", encoding="utf-8", newline="") as fh:
         csv.writer(fh, delimiter="|").writerows(errors)
+    with (args.out / "excluded.csv").open("w", encoding="utf-8", newline="") as fh:
+        csv.writer(fh, delimiter="|").writerows(excluded)
 
     missing_ini = sorted(set(g2p.initials) - set(ini_c))
     missing_fin = sorted(set(g2p.finals) - set(fin_c))
     report = [
-        f"Fichiers audio : {len(files)}  |  analysés : {len(ok)}  |  erreurs : {len(errors)}",
+        f"Fichiers audio : {len(files)}  |  analysés : {len(ok)}  |  erreurs : {len(errors)}"
+        f"  |  écartés : {len(excluded)}",
         f"Durée totale (wav) : {total_dur / 60:.1f} min",
         f"Syllabes distinctes (avec ton) : {len(syl_c)}",
         "",

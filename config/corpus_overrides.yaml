@@ -1,0 +1,13 @@
+# Corrections et exclusions appliquées au corpus e_reo, sans toucher à l'export.
+# Clé : UUID de l'audio (champ `audio` de wordCorpus.json / expressionCorpus.json).
+
+# Étiquette corrigée (remplace translations.target)
+corrections:
+  32cf56df-d742-47a4-9f6b-c7f653ccb32c: "ngiu²gok⁵bao¹ 牛角包"  # gok³ -> gok⁵ (finale en -k)
+
+# Entrées écartées de l'entraînement, avec la raison
+exclude:
+  808fd05b-11c6-49e6-a064-3601df4edb16: "prénom (Édouard Chan)"
+  30420b99-a276-4f8a-8225-f9e7dfb69c0c: "prénom (Teva)"
+  af052fdf-c57d-436c-83bd-4a8c058010db: "prénom (Jean)"
+  a912d9f2-ae6b-4560-b954-c1cbd8a5d5a6: "prénom (René)"

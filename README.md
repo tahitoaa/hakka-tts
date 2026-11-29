@@ -79,10 +79,13 @@ Une entrée du corpus relie un audio à son pinyin :
 `HakkaG2P` lit directement cette notation : tons en exposant, syllabes collées,
 hanzi et ponctuation ignorés.
 
-État de l'export du 01/11/2026 : 1476 audios (28 min), 1471 analysés, 712
-syllabes distinctes, toutes les initiales du site présentes. Les 5 rejets sont
-des prénoms (Jean, Teva, René, Édouard Chan) et `gok³` (牛角包), un ton 3 sur
-une finale en -k, sans doute une faute de frappe.
+Les corrections d'étiquettes et les entrées écartées sont dans
+`config/corpus_overrides.yaml` (clé : UUID de l'audio) ; l'export n'est pas
+modifié.
+
+État de l'export du 01/11/2026 : 1476 audios (28 min), 4 écartés (phrases avec
+prénoms : Jean, Teva, René, Édouard Chan), 1472 analysés sans erreur, 712
+syllabes distinctes. `gok³` (牛角包) est corrigé en `gok⁵`.
 
 ## Conventions
 
