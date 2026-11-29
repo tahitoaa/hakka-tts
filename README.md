@@ -37,8 +37,8 @@ VITS/Piper, qu'on peut exporter en ONNX pour une utilisation dans le navigateur
 | 2 | Découpe pinyin → initiale/finale/ton (`scripts/hakka_g2p.py`) | fait, testé |
 | 3 | Inventaire du corpus + rapport de couverture (`scripts/prepare_dataset.py`) | fait, lit les exports e_reo |
 | 4 | Conversion audio (`scripts/convert_audio.py`) | fait |
-| 5 | Ajout des symboles et tons hakka au modèle mandarin | à faire |
-| 6 | Affinage (GPU nécessaire : Colab, ou une carte de 12 Go ou plus) | à faire |
+| 5 | Ajout des symboles et tons hakka au modèle mandarin (`colab/`) | fait, testé hors GPU |
+| 6 | Affinage sur Google Colab (`colab/hakka_tts_colab.ipynb`) | prêt, **jamais lancé** |
 | 7 | Démo web : saisie de pinyin → audio | à faire |
 
 ## Utilisation
@@ -72,6 +72,32 @@ On obtient `data/wavs/` et `data/train.csv` (liste d'entraînement), plus
 Le rapport `data/coverage.txt` indique les initiales, finales et tons absents
 du corpus. Le fichier `data/errors.csv` liste les étiquettes à corriger avant
 l'entraînement.
+
+## Entraînement sur Google Colab
+
+1. Sur l'ordinateur : `python scripts/export_colab.py` produit
+   `data/hakka_colab.zip` (wavs + `train.csv`, environ 140 Mo).
+2. Déposer l'archive dans **Mon Drive/hakka-tts/**.
+3. Ouvrir `colab/hakka_tts_colab.ipynb` dans Colab (Fichier > Importer, ou
+   depuis GitHub), choisir un GPU, exécuter les cellules dans l'ordre.
+
+Ce que fait le notebook :
+
+- `colab/patch_melo.py` ajoute la langue `HAK` à MeloTTS (commit figé
+  `2091453`) : 74 symboles `HK_*` ajoutés en fin de liste, 7 tons (0 = pause,
+  1 à 6), une langue de plus, et le module `colab/hakka.py` (pinyin → phonèmes).
+- `colab/init_checkpoint.py` fabrique le point de départ à partir du modèle
+  chinois `myshell-ai/MeloTTS-Chinese`. Le chargeur de MeloTTS remettrait au
+  hasard les tables dont la taille change ; ici chaque phonème hakka reprend
+  la ligne de son équivalent mandarin, chaque ton celle du ton mandarin indiqué
+  dans `phonemes.yaml`.
+- Entraînement (`train.py` de MeloTTS), points de contrôle sur Drive : une
+  session interrompue reprend où elle en était.
+- `colab/infer.py` : pinyin → wav avec le dernier point de contrôle.
+
+Choix : **BERT est désactivé** (`disable_bert`). À l'usage on saisit du
+pinyin sans caractères chinois ; entraîner avec BERT puis l'utiliser sans
+dégraderait le résultat.
 
 ## Corpus e_reo
 
