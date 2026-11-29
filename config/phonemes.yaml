@@ -1,0 +1,114 @@
+# Inventaire phonologique du pinyin hakka utilisé par le projet.
+#
+# BROUILLON : ces listes partent d'un schéma de pinyin hakka courant (proche du
+# pinyin mandarin). Elles sont À VÉRIFIER et À CORRIGER à partir du tableau de
+# https://hakka-tahiti.vercel.app/pronunciation/
+#
+# Chaque entrée donne le phonème mandarin le plus proche (`mandarin`). Ce
+# phonème sert à initialiser l'embedding du nouveau symbole lors de l'affinage
+# d'un modèle mandarin. `null` = pas d'équivalent, on part d'un phonème proche.
+
+initials:
+  b:  {mandarin: b}
+  p:  {mandarin: p}
+  m:  {mandarin: m}
+  f:  {mandarin: f}
+  v:  {mandarin: f}      # absent du mandarin -> /f/ voisé
+  d:  {mandarin: d}
+  t:  {mandarin: t}
+  n:  {mandarin: n}
+  l:  {mandarin: l}
+  g:  {mandarin: g}
+  k:  {mandarin: k}
+  ng: {mandarin: n}      # absent du mandarin en initiale -> nasale
+  h:  {mandarin: h}
+  z:  {mandarin: z}
+  c:  {mandarin: c}
+  s:  {mandarin: s}
+  j:  {mandarin: j}
+  q:  {mandarin: q}
+  x:  {mandarin: x}
+  y:  {mandarin: y}
+  # Syllabe sans initiale : initiale vide.
+
+finals:
+  # Finales partagées avec le mandarin
+  a: {mandarin: a}
+  o: {mandarin: o}
+  e: {mandarin: e}
+  i: {mandarin: i}
+  u: {mandarin: u}
+  ii: {mandarin: i}      # voyelle apicale (zi, ci, si)
+  ai: {mandarin: ai}
+  au: {mandarin: ao}
+  eu: {mandarin: ou}
+  oi: {mandarin: ai}
+  ia: {mandarin: ia}
+  ie: {mandarin: ie}
+  io: {mandarin: uo}
+  iu: {mandarin: iu}
+  ui: {mandarin: ui}
+  ua: {mandarin: ua}
+  iau: {mandarin: iao}
+  ieu: {mandarin: iao}
+  iai: {mandarin: ia}
+  uai: {mandarin: uai}
+  an: {mandarin: an}
+  en: {mandarin: en}
+  "on": {mandarin: an}  # guillemets : sinon YAML lit "on" comme vrai
+  in: {mandarin: in}
+  un: {mandarin: un}
+  ian: {mandarin: ian}
+  ien: {mandarin: ian}
+  ion: {mandarin: ian}
+  iun: {mandarin: vn}
+  uan: {mandarin: uan}
+  uen: {mandarin: un}
+  ang: {mandarin: ang}
+  ong: {mandarin: ong}
+  ung: {mandarin: ong}
+  iang: {mandarin: iang}
+  iong: {mandarin: iong}
+  iung: {mandarin: iong}
+  uang: {mandarin: uang}
+  # Finales nasales en -m (absentes du mandarin)
+  am: {mandarin: an}
+  em: {mandarin: en}
+  im: {mandarin: in}
+  iam: {mandarin: ian}
+  # Finales occlusives (tons d'entrée), absentes du mandarin
+  ap: {mandarin: a}
+  ep: {mandarin: e}
+  ip: {mandarin: i}
+  iap: {mandarin: ia}
+  at: {mandarin: a}
+  et: {mandarin: e}
+  it: {mandarin: i}
+  ot: {mandarin: o}
+  ut: {mandarin: u}
+  iat: {mandarin: ia}
+  iet: {mandarin: ie}
+  uat: {mandarin: ua}
+  ak: {mandarin: a}
+  ok: {mandarin: o}
+  uk: {mandarin: u}
+  iak: {mandarin: ia}
+  iok: {mandarin: uo}
+  iuk: {mandarin: iu}
+  # Nasales syllabiques
+  m: {mandarin: m}
+  n: {mandarin: n}
+  ng: {mandarin: n}
+
+# Finales qui ne portent que les tons d'entrée (5, 6)
+checked_codas: [p, t, k]
+
+tones:
+  # Numéro hakka -> description et ton mandarin le plus proche (pour initialiser
+  # l'embedding de ton). Contours à corriger d'après le tableau.
+  1: {name: "yin ping (阴平)",  mandarin: 1}
+  2: {name: "yang ping (阳平)", mandarin: 2}
+  3: {name: "shang (上)",       mandarin: 3}
+  4: {name: "qu (去)",          mandarin: 4}
+  5: {name: "yin ru (阴入)",    mandarin: 4, checked: true}
+  6: {name: "yang ru (阳入)",   mandarin: 2, checked: true}
