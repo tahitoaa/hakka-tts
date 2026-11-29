@@ -127,6 +127,26 @@ Après conversion : 26,5 min de parole (138 Mo). Avertissements : 6 audios
 d'une syllabe de moins de 0,3 s dès l'origine (e³ ×3, fat⁶, am⁴, bak⁵) et un
 audio saturé (一九九六年, `0ea752bd-…`), à réenregistrer si possible.
 
+## Statistiques du dictionnaire du site
+
+`python scripts/site_stats.py` lit les données de la page
+[dictionnaire-caracteres](https://hakka-tahiti.vercel.app/dictionnaire-caracteres)
+(lecture Wenfa du lexique, ou déduite des correspondances pour les autres
+caractères) et les compare au corpus audio. Sorties : `data/site_stats.txt` et
+`data/recording_priorities.csv` (syllabes sans audio, avec des caractères
+d'exemple, du plus courant au plus rare).
+
+Constat au 29/11/2026 : toutes les lectures du site sont reconnues par
+`phonemes.yaml`. Le lexique est couvert à 99 % par les syllabes enregistrées,
+mais les 7 253 caractères hors lexique (confiance ≥ 50 %) seulement à 54 %.
+606 syllabes n'ont aucun audio, dont 158 jamais enregistrées même avec un autre
+ton (ngao, piao, kun, pao, tap…).
+
+Les correspondances mandarin → Wenfa (569 caractères) ne servent **pas** à
+initialiser les phonèmes : elles relient des sons qui ont la même origine
+historique, pas des sons qui se ressemblent (hakka k ↔ mandarin q ou j).
+Le modèle a besoin de la seconde chose.
+
 ## Conventions
 
 
