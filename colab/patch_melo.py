@@ -93,6 +93,23 @@ num_languages = num_languages + 1
         "        return hak_bert(norm_text, word2ph, device)\n"
         "    from .chinese_bert import get_bert_feature as zh_bert\n",
     )
+    # Le serveur S3 de MyShell ne sert plus les poids pré-entraînés G/D/DUR (404) :
+    # le générateur vient de G_init.pth (--pretrain_G), les discriminateurs partent de zéro.
+    replace_once(
+        melo_root / "melo" / "train.py",
+        "    pretrain_G, pretrain_D, pretrain_dur = load_pretrain_model()\n",
+        "    try:\n"
+        "        pretrain_G, pretrain_D, pretrain_dur = load_pretrain_model()\n"
+        "    except Exception as e:  # serveur S3 de MyShell fermé\n"
+        '        print(f"[hakka] poids pré-entraînés indisponibles ({e}) : D et DUR partent de zéro")\n'
+        "        pretrain_G = pretrain_D = pretrain_dur = None\n",
+    )
+    # 16 processus de chargement pour 2 processeurs sur Colab : risque de blocage.
+    replace_once(
+        melo_root / "melo" / "train.py",
+        "        num_workers=16,\n",
+        "        num_workers=min(16, os.cpu_count() or 2),  # [hakka] Colab : 2 processeurs\n",
+    )
     print(f"MeloTTS modifié : {len(hakka_symbols())} symboles hakka ajoutés.")
 
 
