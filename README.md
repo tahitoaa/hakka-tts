@@ -36,7 +36,7 @@ VITS/Piper, qu'on peut exporter en ONNX pour une utilisation dans le navigateur
 | 1 | Inventaire phonologique (`config/phonemes.yaml`) | fait d'après le tableau du site ; contours des tons à valider |
 | 2 | Découpe pinyin → initiale/finale/ton (`scripts/hakka_g2p.py`) | fait, testé |
 | 3 | Inventaire du corpus + rapport de couverture (`scripts/prepare_dataset.py`) | fait, lit les exports e_reo |
-| 4 | Conversion audio (wav mono 44,1 kHz, découpe des silences) | à faire |
+| 4 | Conversion audio (`scripts/convert_audio.py`) | fait |
 | 5 | Ajout des symboles et tons hakka au modèle mandarin | à faire |
 | 6 | Affinage (GPU nécessaire : Colab, ou une carte de 12 Go ou plus) | à faire |
 | 7 | Démo web : saisie de pinyin → audio | à faire |
@@ -58,6 +58,16 @@ python scripts/prepare_dataset.py --audio-dir ~/ws/corpus --labels ~/ws/corpus/l
 # ...ou étiquette = nom du fichier (ngai2_hok6.wav)
 python scripts/prepare_dataset.py --audio-dir ~/ws/corpus
 ```
+
+Puis convertir les audios (wav mono 16 bits 44,1 kHz, silences de début et de
+fin coupés avec 0,1 s de marge, crête normalisée à -1 dBFS) :
+
+```bash
+python scripts/convert_audio.py   # lit data/metadata.csv
+```
+
+On obtient `data/wavs/` et `data/train.csv` (liste d'entraînement), plus
+`data/audio_report.txt` (audios saturés, trop courts ou trop faibles).
 
 Le rapport `data/coverage.txt` indique les initiales, finales et tons absents
 du corpus. Le fichier `data/errors.csv` liste les étiquettes à corriger avant
@@ -86,6 +96,10 @@ modifié.
 État de l'export du 01/11/2026 : 1476 audios (28 min), 4 écartés (phrases avec
 prénoms : Jean, Teva, René, Édouard Chan), 1472 analysés sans erreur, 712
 syllabes distinctes. `gok³` (牛角包) est corrigé en `gok⁵`.
+
+Après conversion : 26,5 min de parole (138 Mo). Avertissements : 6 audios
+d'une syllabe de moins de 0,3 s dès l'origine (e³ ×3, fat⁶, am⁴, bak⁵) et un
+audio saturé (一九九六年, `0ea752bd-…`), à réenregistrer si possible.
 
 ## Conventions
 
