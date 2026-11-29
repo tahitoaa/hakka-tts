@@ -33,9 +33,9 @@ VITS/Piper, qu'on peut exporter en ONNX pour une utilisation dans le navigateur
 
 | # | Étape | État |
 |---|-------|------|
-| 1 | Inventaire phonologique (`config/phonemes.yaml`) | brouillon, **à corriger d'après le tableau du site** |
+| 1 | Inventaire phonologique (`config/phonemes.yaml`) | fait d'après le tableau du site ; contours des tons à valider |
 | 2 | Découpe pinyin → initiale/finale/ton (`scripts/hakka_g2p.py`) | fait, testé |
-| 3 | Inventaire du corpus + rapport de couverture (`scripts/prepare_dataset.py`) | fait |
+| 3 | Inventaire du corpus + rapport de couverture (`scripts/prepare_dataset.py`) | fait, lit les exports e_reo |
 | 4 | Conversion audio (wav mono 44,1 kHz, découpe des silences) | à faire |
 | 5 | Ajout des symboles et tons hakka au modèle mandarin | à faire |
 | 6 | Affinage (GPU nécessaire : Colab, ou une carte de 12 Go ou plus) | à faire |
@@ -50,7 +50,10 @@ python -m pytest -q
 # Tester la découpe
 python scripts/hakka_g2p.py "ngai2 hok6"
 
-# Analyser le corpus (étiquettes dans un CSV fichier,pinyin)
+# Analyser le corpus de l'application e_reo (export le plus récent)
+python scripts/prepare_dataset.py --ereo-dir ../hakka/e_reo_json/01_11_2026
+
+# ...ou un autre corpus, étiquettes dans un CSV fichier,pinyin
 python scripts/prepare_dataset.py --audio-dir ~/ws/corpus --labels ~/ws/corpus/labels.csv
 # ...ou étiquette = nom du fichier (ngai2_hok6.wav)
 python scripts/prepare_dataset.py --audio-dir ~/ws/corpus
@@ -60,10 +63,32 @@ Le rapport `data/coverage.txt` indique les initiales, finales et tons absents
 du corpus. Le fichier `data/errors.csv` liste les étiquettes à corriger avant
 l'entraînement.
 
-## Conventions actuelles (à ajuster)
+## Corpus e_reo
+
+Chaque dossier daté de `~/ws/hakka/e_reo_json/` est un export complet de
+l'application : `wordCorpus.json`, `expressionCorpus.json`, `themeCorpus.json`
+et les audios (wav mono 48 kHz, nommés par leur UUID, **sans extension**).
+Les exports se recouvrent : n'en utiliser qu'un, le plus récent.
+
+Une entrée du corpus relie un audio à son pinyin :
+
+```json
+{"audio": "f47ec58a-…", "translations": {"target": "a¹kiu¹ 阿舅", …}}
+```
+
+`HakkaG2P` lit directement cette notation : tons en exposant, syllabes collées,
+hanzi et ponctuation ignorés.
+
+État de l'export du 01/11/2026 : 1476 audios (28 min), 1471 analysés, 712
+syllabes distinctes, toutes les initiales du site présentes. Les 5 rejets sont
+des prénoms (Jean, Teva, René, Édouard Chan) et `gok³` (牛角包), un ton 3 sur
+une finale en -k, sans doute une faute de frappe.
+
+## Conventions
+
 
 - Tons notés par un **chiffre de 1 à 6** en fin de syllabe ; les tons 5 et 6
   (d'entrée) n'apparaissent que sur les finales en `-p -t -k`.
 - Syllabes séparées par des espaces, des tirets ou des apostrophes.
-- Si le site note les tons avec des **diacritiques**, il faudra ajouter la
-  conversion vers les chiffres dans `HakkaG2P.normalize`.
+- Tons en exposant (¹…⁶) acceptés, ainsi que les syllabes collées (`a1kiu1`).
+- `ü` (zü, sü, cü) est noté `v` en interne.

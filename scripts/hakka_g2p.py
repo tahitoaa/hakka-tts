@@ -18,6 +18,7 @@ from pathlib import Path
 import yaml
 
 DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "config" / "phonemes.yaml"
+_SUPERSCRIPTS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
 
 
 @dataclass(frozen=True)
@@ -43,9 +44,15 @@ class HakkaG2P:
 
     @staticmethod
     def normalize(text: str) -> str:
+        """Met le texte sous la forme « syl1 syl2 » attendue par `syllable`.
+
+        Accepte la notation des corpus e_reo : tons en exposant (a¹kiu¹),
+        syllabes collées, caractères chinois et ponctuation en fin de ligne.
+        """
         text = unicodedata.normalize("NFC", text).lower()
-        text = text.replace("ü", "v")
-        return re.sub(r"[^a-z0-9\s'-]", " ", text)
+        text = text.translate(_SUPERSCRIPTS).replace("ü", "v")
+        text = re.sub(r"[^a-z0-9\s'-]", " ", text)  # hanzi, ponctuation...
+        return re.sub(r"([0-9])(?=[a-z])", r"\1 ", text)  # a1kiu1 -> a1 kiu1
 
     def syllable(self, syl: str) -> Syllable:
         syl = self.normalize(syl).strip()

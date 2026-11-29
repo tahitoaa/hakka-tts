@@ -1,76 +1,76 @@
 # Inventaire phonologique du pinyin hakka utilisé par le projet.
 #
-# BROUILLON : ces listes partent d'un schéma de pinyin hakka courant (proche du
-# pinyin mandarin). Elles sont À VÉRIFIER et À CORRIGER à partir du tableau de
-# https://hakka-tahiti.vercel.app/pronunciation/
+# Source : tableau de https://hakka-tahiti.vercel.app/pronunciation/
+# (initiales et liste des finales). Les nasales syllabiques (m, n, ng) ne
+# figurent pas dans le tableau ; elles sont gardées pour des syllabes comme ng3.
 #
 # Chaque entrée donne le phonème mandarin le plus proche (`mandarin`). Ce
 # phonème sert à initialiser l'embedding du nouveau symbole lors de l'affinage
-# d'un modèle mandarin. `null` = pas d'équivalent, on part d'un phonème proche.
+# d'un modèle mandarin.
 
 initials:
+  # Occlusives : non aspirée / aspirée
   b:  {mandarin: b}
   p:  {mandarin: p}
-  m:  {mandarin: m}
-  f:  {mandarin: f}
-  v:  {mandarin: f}      # absent du mandarin -> /f/ voisé
   d:  {mandarin: d}
   t:  {mandarin: t}
-  n:  {mandarin: n}
-  l:  {mandarin: l}
   g:  {mandarin: g}
   k:  {mandarin: k}
+  # Nasales, fricatives, liquide, semi-voyelles
+  m:  {mandarin: m}
+  n:  {mandarin: n}
   ng: {mandarin: n}      # absent du mandarin en initiale -> nasale
+  f:  {mandarin: f}
   h:  {mandarin: h}
+  l:  {mandarin: l}
+  w:  {mandarin: w}
+  y:  {mandarin: y}
+  # Sifflantes et affriquées : z/c/s, variantes zh/ch/sh, j/q/x devant i
   z:  {mandarin: z}
   c:  {mandarin: c}
   s:  {mandarin: s}
+  zh: {mandarin: zh}     # parfois interchangeable avec z
+  ch: {mandarin: ch}     # parfois interchangeable avec c
+  sh: {mandarin: sh}     # parfois interchangeable avec s
   j:  {mandarin: j}
   q:  {mandarin: q}
   x:  {mandarin: x}
-  y:  {mandarin: y}
   # Syllabe sans initiale : initiale vide.
 
 finals:
-  # Finales partagées avec le mandarin
+  # Voyelles et diphtongues
   a: {mandarin: a}
-  o: {mandarin: o}
-  e: {mandarin: e}
-  i: {mandarin: i}
-  u: {mandarin: u}
-  ii: {mandarin: i}      # voyelle apicale (zi, ci, si)
   ai: {mandarin: ai}
-  au: {mandarin: ao}
+  ao: {mandarin: ao}
+  e: {mandarin: e}
+  ei: {mandarin: ei}
   eu: {mandarin: ou}
-  oi: {mandarin: ai}
+  i: {mandarin: i}
   ia: {mandarin: ia}
-  ie: {mandarin: ie}
+  iao: {mandarin: iao}
   io: {mandarin: uo}
   iu: {mandarin: iu}
+  o: {mandarin: o}
+  oi: {mandarin: ai}
+  u: {mandarin: u}
+  v: {mandarin: i}       # « ü » du site (zü, sü, cü) : voyelle apicale, normalisé en v
   ui: {mandarin: ui}
-  ua: {mandarin: ua}
-  iau: {mandarin: iao}
-  ieu: {mandarin: iao}
-  iai: {mandarin: ia}
-  uai: {mandarin: uai}
+  uo: {mandarin: uo}
+  # Finales nasales en -n / -ng
   an: {mandarin: an}
   en: {mandarin: en}
-  "on": {mandarin: an}  # guillemets : sinon YAML lit "on" comme vrai
-  in: {mandarin: in}
-  un: {mandarin: un}
-  ian: {mandarin: ian}
   ien: {mandarin: ian}
-  ion: {mandarin: ian}
+  in: {mandarin: in}
+  "on": {mandarin: an}  # guillemets : sinon YAML lit "on" comme vrai
   iun: {mandarin: vn}
-  uan: {mandarin: uan}
-  uen: {mandarin: un}
+  un: {mandarin: un}
   ang: {mandarin: ang}
-  ong: {mandarin: ong}
-  ung: {mandarin: ong}
   iang: {mandarin: iang}
+  ong: {mandarin: ong}
   iong: {mandarin: iong}
+  ung: {mandarin: ong}
   iung: {mandarin: iong}
-  uang: {mandarin: uang}
+  uong: {mandarin: uang}
   # Finales nasales en -m (absentes du mandarin)
   am: {mandarin: an}
   em: {mandarin: en}
@@ -84,18 +84,16 @@ finals:
   at: {mandarin: a}
   et: {mandarin: e}
   it: {mandarin: i}
+  iet: {mandarin: ie}
   ot: {mandarin: o}
   ut: {mandarin: u}
-  iat: {mandarin: ia}
-  iet: {mandarin: ie}
-  uat: {mandarin: ua}
   ak: {mandarin: a}
-  ok: {mandarin: o}
-  uk: {mandarin: u}
   iak: {mandarin: ia}
+  ok: {mandarin: o}
   iok: {mandarin: uo}
+  uk: {mandarin: u}
   iuk: {mandarin: iu}
-  # Nasales syllabiques
+  # Nasales syllabiques (hors tableau du site)
   m: {mandarin: m}
   n: {mandarin: n}
   ng: {mandarin: n}
@@ -105,7 +103,8 @@ checked_codas: [p, t, k]
 
 tones:
   # Numéro hakka -> description et ton mandarin le plus proche (pour initialiser
-  # l'embedding de ton). Contours à corriger d'après le tableau.
+  # l'embedding de ton). Le site ne donne que les numéros 1 à 6, sans contour :
+  # les correspondances ci-dessous restent à valider à l'oreille.
   1: {name: "yin ping (阴平)",  mandarin: 1}
   2: {name: "yang ping (阳平)", mandarin: 2}
   3: {name: "shang (上)",       mandarin: 3}

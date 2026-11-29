@@ -7,6 +7,10 @@ Usage :
     # Étiquette = nom du fichier (ex. "ngai2_hok6.wav")
     python scripts/prepare_dataset.py --audio-dir /chemin/corpus
 
+    # Export de l'application e_reo (wordCorpus.json, expressionCorpus.json et
+    # audios nommés par leur UUID, sans extension)
+    python scripts/prepare_dataset.py --ereo-dir ~/ws/hakka/e_reo_json/01_11_2026
+
 Sorties dans --out (défaut : data/) :
     metadata.csv : fichier|pinyin|phonemes|tons|durée
     errors.csv   : fichiers dont l'étiquette n'a pas pu être analysée
@@ -16,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import sys
 import wave
 from collections import Counter
@@ -27,14 +32,39 @@ from hakka_g2p import G2PError, HakkaG2P  # noqa: E402
 AUDIO_EXT = {".wav", ".mp3", ".m4a", ".flac", ".ogg", ".opus", ".aac"}
 
 
+EREO_CORPORA = ("wordCorpus.json", "expressionCorpus.json")
+
+
 def duration(path: Path) -> float | None:
-    if path.suffix.lower() == ".wav":
-        try:
-            with wave.open(str(path)) as w:
-                return w.getnframes() / w.getframerate()
-        except (wave.Error, EOFError):
-            return None
-    return None  # autres formats : durée calculée après conversion en wav
+    """Durée d'un wav (les audios e_reo sont des wav sans extension)."""
+    if path.suffix.lower() not in ("", ".wav"):
+        return None  # autres formats : durée calculée après conversion en wav
+    try:
+        with wave.open(str(path)) as w:
+            return w.getnframes() / w.getframerate()
+    except (wave.Error, EOFError, OSError):
+        return None
+
+
+def load_ereo(export_dir: Path) -> tuple[list[Path], dict[str, str]]:
+    """Fichiers et étiquettes d'un export e_reo.
+
+    Chaque entrée de wordCorpus.json / expressionCorpus.json a un champ
+    `audio` (UUID = nom du fichier) et `translations.target` (ex.
+    "a¹kiu¹ 阿舅"), que HakkaG2P sait lire directement.
+    """
+    files, labels = [], {}
+    for name in EREO_CORPORA:
+        corpus = json.loads((export_dir / name).read_text(encoding="utf-8"))
+        for entry in corpus.values():
+            audio = entry.get("audio")
+            target = (entry.get("translations") or {}).get("target", "")
+            if not audio:
+                continue
+            f = export_dir / audio
+            files.append(f)
+            labels[f.name] = target
+    return files, labels
 
 
 def load_labels(labels: Path | None, audio_files: list[Path]) -> dict[str, str]:
@@ -52,14 +82,19 @@ def load_labels(labels: Path | None, audio_files: list[Path]) -> dict[str, str]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--audio-dir", type=Path, required=True)
+    src = ap.add_mutually_exclusive_group(required=True)
+    src.add_argument("--audio-dir", type=Path)
+    src.add_argument("--ereo-dir", type=Path, help="dossier d'un export e_reo")
     ap.add_argument("--labels", type=Path)
     ap.add_argument("--out", type=Path, default=Path("data"))
     args = ap.parse_args()
 
     g2p = HakkaG2P()
-    files = sorted(p for p in args.audio_dir.rglob("*") if p.suffix.lower() in AUDIO_EXT)
-    labels = load_labels(args.labels, files)
+    if args.ereo_dir:
+        files, labels = load_ereo(args.ereo_dir)
+    else:
+        files = sorted(p for p in args.audio_dir.rglob("*") if p.suffix.lower() in AUDIO_EXT)
+        labels = load_labels(args.labels, files)
     args.out.mkdir(parents=True, exist_ok=True)
 
     syl_c, ini_c, fin_c, tone_c = Counter(), Counter(), Counter(), Counter()
@@ -68,6 +103,9 @@ def main() -> None:
         text = labels.get(f.name)
         if text is None:
             errors.append((f, "", "pas d'étiquette"))
+            continue
+        if not f.is_file():
+            errors.append((f, text, "fichier audio absent"))
             continue
         try:
             sylls = g2p.syllables(text)
