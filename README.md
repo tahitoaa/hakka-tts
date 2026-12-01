@@ -102,6 +102,11 @@ Ce que fait le notebook :
   l'étape « 5 bis » du notebook mesure la place et vide de la corbeille les
   seuls points de contrôle du projet.
 - `colab/infer.py` : pinyin → wav avec le dernier point de contrôle.
+- Réglage `SAVE_ON_DRIVE` (première cellule) : `False` entraîne sur le disque
+  de Colab, sans rien écrire sur Drive, mais tout est perdu si la session
+  s'arrête.
+- Étape 7 : télécharge `hakka_model.zip` (générateur sans l'optimiseur +
+  `config.json`), suffisant pour la synthèse, pas pour reprendre l'entraînement.
 
 Choix : **BERT est désactivé** (`disable_bert`). À l'usage on saisit du
 pinyin sans caractères chinois ; entraîner avec BERT puis l'utiliser sans

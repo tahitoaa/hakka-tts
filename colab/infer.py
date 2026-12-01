@@ -3,17 +3,30 @@
 Usage (depuis MeloTTS/melo, MeloTTS modifié par patch_melo.py) :
     python infer.py --config logs/hakka/config.json --ckpt logs/hakka/G_5000.pth \\
         --text "ngai² hok⁶" --out essai.wav
-Sans --ckpt, prend le G_*.pth le plus récent du dossier de la config.
+Sans --ckpt, prend le G_<étape>.pth le plus avancé du dossier de la config,
+ou G_hakka.pth (modèle téléchargé à l'étape 7 du notebook).
 """
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import wave
 from pathlib import Path
 
 import numpy as np
 import torch
+
+
+def find_checkpoint(folder: Path) -> Path:
+    """G_<étape>.pth le plus avancé, sinon G_hakka.pth (modèle téléchargé, étape 7)."""
+    steps = {int(m.group(1)): p for p in folder.glob("G_*.pth")
+             if (m := re.fullmatch(r"G_(\d+)\.pth", p.name))}
+    if steps:
+        return steps[max(steps)]
+    if (folder / "G_hakka.pth").exists():
+        return folder / "G_hakka.pth"
+    sys.exit(f"Aucun G_*.pth dans {folder} : préciser --ckpt")
 
 
 def main() -> None:
@@ -32,7 +45,7 @@ def main() -> None:
     from models import SynthesizerTrn  # noqa: E402
 
     hps = utils.get_hparams_from_file(str(args.config))
-    ckpt = args.ckpt or Path(utils.latest_checkpoint_path(str(args.config.parent), "G_*.pth"))
+    ckpt = args.ckpt or find_checkpoint(args.config.parent)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = SynthesizerTrn(
         len(hps.symbols),
