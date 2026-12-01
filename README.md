@@ -96,6 +96,11 @@ Ce que fait le notebook :
   Si la reprise échoue alors que des `G_*.pth` existent, l'entraînement
   s'arrête au lieu de repartir de l'étape 0 ; seuls les 3 points de contrôle
   les plus avancés sont gardés (tri par numéro d'étape, pas par date).
+- Place sur Drive : une sauvegarde (G + D + DUR, avec l'état de l'optimiseur)
+  pèse de l'ordre de 1 Go ; on en garde 2, tous les 1 000 pas. Les fichiers
+  supprimés passent par la corbeille de Drive, qui compte dans le quota :
+  l'étape « 5 bis » du notebook mesure la place et vide de la corbeille les
+  seuls points de contrôle du projet.
 - `colab/infer.py` : pinyin → wav avec le dernier point de contrôle.
 
 Choix : **BERT est désactivé** (`disable_bert`). À l'usage on saisit du

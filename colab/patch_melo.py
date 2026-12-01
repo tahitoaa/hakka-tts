@@ -130,13 +130,25 @@ num_languages = num_languages + 1
         "        epoch_str = 1\n"
         "        global_step = 0\n",
     )
-    # Nettoyage par numéro d'étape plutôt que par date (dates peu fiables sur Drive) :
-    # on garde toujours les points de contrôle les plus avancés.
-    replace_once(
-        melo_root / "melo" / "train.py",
-        "                        sort_by_time=True,\n",
-        "                        sort_by_time=False,  # [hakka] par numéro d'étape\n",
-    )
+    # Nettoyage des points de contrôle, remplacé (la nouvelle définition masque
+    # l'ancienne) : tri par numéro d'étape, G_, D_ et DUR_ séparément. L'original
+    # triait par date, mettait DUR_ avec D_ (startswith("D")) et ne supprimait
+    # jamais les DUR_ : ils s'accumulaient sur Drive. Les *_0.pth (copie du
+    # point de départ, ~1 Go) sont supprimés comme les autres.
+    append_once(melo_root / "melo" / "utils.py", '''
+def clean_checkpoints(path_to_models="logs/44k/", n_ckpts_to_keep=2, sort_by_time=True):
+    import re
+    pattern = re.compile(r"^(G|D|DUR)_(\\d+)\\.pth$")
+    groups = {}
+    for f in os.listdir(path_to_models):
+        m = pattern.match(f)
+        if m:
+            groups.setdefault(m.group(1), []).append((int(m.group(2)), f))
+    for files in groups.values():
+        for _, f in sorted(files)[:-n_ckpts_to_keep]:
+            os.remove(os.path.join(path_to_models, f))
+            logger.info(f".. Free up space by deleting ckpt {f}")
+''')
     # matplotlib >= 3.10 n'a plus canvas.tostring_rgb : l'image TensorBoard du
     # spectrogramme plantait au premier pas de chaque époque.
     utils_py = melo_root / "melo" / "utils.py"
