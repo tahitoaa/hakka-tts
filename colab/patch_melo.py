@@ -110,6 +110,33 @@ num_languages = num_languages + 1
         "        num_workers=16,\n",
         "        num_workers=min(16, os.cpu_count() or 2),  # [hakka] Colab : 2 processeurs\n",
     )
+    # Reprise : en cas d'échec du chargement du dernier point de contrôle, MeloTTS
+    # repartait de l'étape 0 sans prévenir, puis le nettoyage effaçait les bons
+    # points de contrôle. On s'arrête plutôt, sauf s'il n'y a encore rien à reprendre.
+    replace_once(
+        melo_root / "melo" / "train.py",
+        "    except Exception as e:\n"
+        "        print(e)\n"
+        "        epoch_str = 1\n"
+        "        global_step = 0\n",
+        "    except Exception as e:\n"
+        "        import glob as _glob, re as _re  # [hakka] reprise sûre\n"
+        "        _steps = [int(_re.search(r'G_(\\d+)\\.pth$', f).group(1))\n"
+        "                  for f in _glob.glob(os.path.join(hps.model_dir, 'G_*.pth'))]\n"
+        "        if any(s > 0 for s in _steps):\n"
+        "            raise RuntimeError(f'[hakka] reprise impossible depuis {hps.model_dir} '\n"
+        "                               f'(points de contrôle {sorted(_steps)}) : arrêt pour ne pas les écraser') from e\n"
+        "        print(e)\n"
+        "        epoch_str = 1\n"
+        "        global_step = 0\n",
+    )
+    # Nettoyage par numéro d'étape plutôt que par date (dates peu fiables sur Drive) :
+    # on garde toujours les points de contrôle les plus avancés.
+    replace_once(
+        melo_root / "melo" / "train.py",
+        "                        sort_by_time=True,\n",
+        "                        sort_by_time=False,  # [hakka] par numéro d'étape\n",
+    )
     # matplotlib >= 3.10 n'a plus canvas.tostring_rgb : l'image TensorBoard du
     # spectrogramme plantait au premier pas de chaque époque.
     utils_py = melo_root / "melo" / "utils.py"

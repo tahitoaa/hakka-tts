@@ -93,6 +93,9 @@ Ce que fait le notebook :
   dans `phonemes.yaml`.
 - Entraînement (`train.py` de MeloTTS), points de contrôle sur Drive : une
   session interrompue reprend où elle en était.
+  Si la reprise échoue alors que des `G_*.pth` existent, l'entraînement
+  s'arrête au lieu de repartir de l'étape 0 ; seuls les 3 points de contrôle
+  les plus avancés sont gardés (tri par numéro d'étape, pas par date).
 - `colab/infer.py` : pinyin → wav avec le dernier point de contrôle.
 
 Choix : **BERT est désactivé** (`disable_bert`). À l'usage on saisit du
