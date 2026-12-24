@@ -8,6 +8,9 @@ Au démarrage :
 
 L'API `/synthesize` (texte, vitesse) -> audio est appelée par la page
 « Synthèse vocale » du site hakka-tahiti.
+
+`python app.py --setup-only` fait seulement l'étape 1 : le Dockerfile l'appelle
+pendant la construction de l'image, pour que le Space démarre plus vite.
 """
 from __future__ import annotations
 
@@ -60,6 +63,9 @@ def model_files() -> tuple[Path, Path]:
 
 
 repo, melo = setup_code()
+if "--setup-only" in sys.argv:
+    print(f"Code prêt : {repo}, {melo}")
+    sys.exit(0)
 sys.path.insert(0, str(repo / "colab"))
 from infer import HakkaTTS  # noqa: E402
 
@@ -92,4 +98,6 @@ with gr.Blocks(title="Synthèse vocale hakka") as demo:
     text.submit(synthesize, [text, speed], audio)
 
 if __name__ == "__main__":
-    demo.queue(max_size=20).launch()
+    # Docker : écoute sur toutes les interfaces, port 7860 (app_port du README).
+    demo.queue(max_size=20).launch(server_name=os.environ.get("GRADIO_SERVER_NAME", "0.0.0.0"),
+                                   server_port=int(os.environ.get("GRADIO_SERVER_PORT", "7860")))

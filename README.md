@@ -39,7 +39,7 @@ VITS/Piper, qu'on peut exporter en ONNX pour une utilisation dans le navigateur
 | 4 | Conversion audio (`scripts/convert_audio.py`) | fait |
 | 5 | Ajout des symboles et tons hakka au modèle mandarin (`colab/`) | fait, testé hors GPU |
 | 6 | Affinage sur Google Colab (`colab/hakka_tts_colab.ipynb`) | prêt, **jamais lancé** |
-| 7 | Démo web : saisie de pinyin → audio | à faire |
+| 7 | Démo web : saisie de pinyin → audio (`space/`, Space Docker) | prête, testée avec un modèle factice ; pas encore en ligne |
 
 ## Utilisation
 
@@ -114,24 +114,33 @@ dégraderait le résultat.
 
 ## Démo web (Hugging Face Space)
 
-Le dossier `space/` est une app Gradio : pinyin → audio, sur CPU. Le site
-hakka-tahiti l'appelle depuis sa page « Synthèse vocale » (API `/synthesize`).
+Le dossier `space/` est une app Gradio : pinyin → audio, sur CPU, empaquetée
+en **Space Docker** (le matériel « CPU basic » est gratuit ; un Space
+« Static » ne peut pas lancer Python). Le site hakka-tahiti l'appelle depuis sa
+page « Synthèse vocale » (API `/synthesize`).
 
-1. Créer un Space sur huggingface.co (SDK Gradio, matériel CPU gratuit).
-2. Y déposer `space/app.py`, `space/requirements.txt`, `space/README.md`, et
-   un dossier `model/` avec `G_hakka.pth` et `config.json` (le
-   `hakka_model.zip` de l'étape 7 du notebook, décompressé). Ou bien mettre
-   ces deux fichiers dans un dépôt de modèle Hugging Face et donner son nom
-   dans la variable `MODEL_REPO` des réglages du Space.
-3. Au démarrage, l'app récupère ce dépôt et MeloTTS (commit figé), applique
-   `patch_melo.py` et charge le modèle (environ 7 s).
+1. Créer un Space sur huggingface.co : SDK **Docker** (modèle vierge),
+   matériel **CPU basic**, visibilité **publique**. Un Space déjà créé en
+   « Static » passe en Docker en remplaçant son `README.md` par celui de
+   `space/` (ligne `sdk: docker`).
+2. Y déposer `space/Dockerfile`, `space/app.py`, `space/requirements.txt`,
+   `space/README.md`, et un dossier `model/` avec `G_hakka.pth` et
+   `config.json` (le `hakka_model.zip` de l'étape 7 du notebook, décompressé).
+   Ou bien mettre ces deux fichiers dans un dépôt de modèle Hugging Face et
+   donner son nom dans la variable `MODEL_REPO` des réglages du Space.
+3. Construction de l'image (onglet Logs, 5 à 10 min) : dépendances, puis
+   `python app.py --setup-only` récupère ce dépôt et MeloTTS (commit figé) et
+   applique `patch_melo.py`. Au démarrage, l'app charge seulement le modèle.
 4. Sur Vercel (projet hakka-tahiti) : variable `HAKKA_TTS_SPACE` =
    `utilisateur/nom-du-space`.
 
-Versions figées et testées : torch 2.11.0 (torch 2.16 n'a plus
+Versions figées : Python 3.12, torch 2.11.0 (torch 2.16 n'a plus
 `torch.jit.script`, utilisé par MeloTTS), Gradio 6.34, `@gradio/client` 2.9.0
-côté site. Testé de bout en bout avec un modèle aux poids aléatoires : environ
-0,4 s de calcul par courte phrase sur CPU.
+côté site. Testé avec un modèle aux poids aléatoires : environ 0,4 s de
+calcul par courte phrase sur CPU.
+
+L'entraînement, lui, reste sur Colab (ou Kaggle) : le Space gratuit n'a pas de
+GPU et son disque est effacé à chaque redémarrage.
 
 ## Corpus e_reo
 
