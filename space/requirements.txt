@@ -1,0 +1,11 @@
+# CPU uniquement (Space gratuit) : roues PyTorch sans CUDA, bien plus légères.
+--extra-index-url https://download.pytorch.org/whl/cpu
+# torch 2.16 n'a plus torch.jit.script, utilisé par MeloTTS ; torchaudio doit avoir la même version.
+torch==2.11.0
+torchaudio==2.11.0
+numpy
+scipy
+librosa
+numba
+pyyaml
+huggingface_hub
