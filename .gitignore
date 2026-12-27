@@ -9,3 +9,4 @@ checkpoints/
 model/
 MeloTTS/
 .vercel
+.env*
