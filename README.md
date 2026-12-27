@@ -150,8 +150,14 @@ puisse mettre la voix en pause sans couper le site. Les réponses sont gardées
 par le CDN : une réécoute ne refait pas le calcul.
 
 1. Copier `G_hakka.pth` et `config.json` dans `model/` à la racine (hors git).
-2. `vercel --prod` depuis ce dossier : `Dockerfile.vercel` est détecté.
-3. Sur le projet hakka-tahiti : variable `HAKKA_TTS_URL` = adresse du service.
+2. Variable `HAKKA_TTS_SECRET` : une longue clé au hasard, la même sur ce projet
+   et sur hakka-tahiti.
+3. `vercel --prod` depuis ce dossier : `Dockerfile.vercel` est détecté.
+4. Sur le projet hakka-tahiti : variable `HAKKA_TTS_URL` = adresse du service.
+
+Le service ne répond qu'aux adresses signées par le site, qui demande une
+connexion et limite les écoutes par jour (`synthese.py`). Il refuse les autres
+sans charger le modèle.
 
 Mesuré sur PC, un seul fil de calcul : environ 1,6 s de processeur par courte
 phrase, 8 s au démarrage, 950 Mo de mémoire. L'image Docker n'a pas encore été
