@@ -59,7 +59,7 @@ class HakkaTTS:
             num_languages=hps.num_languages,
             **hps.model,
         ).to(self.device).eval()
-        state = torch.load(self.ckpt, map_location=self.device, weights_only=False)
+        state = torch.load(self.ckpt, map_location=self.device, weights_only=True)
         self.model.load_state_dict(state["model"], strict=True)
         self.symbol_to_id = {s: i for i, s in enumerate(hps.symbols)}
         self.sampling_rate = hps.data.sampling_rate

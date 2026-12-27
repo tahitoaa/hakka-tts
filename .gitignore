@@ -6,3 +6,6 @@ data/
 __pycache__/
 .venv/
 checkpoints/
+model/
+MeloTTS/
+.vercel

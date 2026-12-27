@@ -1,0 +1,24 @@
+# Service de voix sur Vercel (vercel_voix/server.py), projet à part du site.
+# Le dossier model/ (G_hakka.pth + config.json, hors git) doit être à la racine.
+FROM python:3.12-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+
+COPY space/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# MeloTTS au commit de l'entraînement, modifié par patch_melo.py.
+COPY colab colab
+COPY scripts scripts
+COPY config config
+RUN git clone -q https://github.com/myshell-ai/MeloTTS.git \
+    && git -C MeloTTS checkout -q 2091453 \
+    && python colab/patch_melo.py MeloTTS \
+    && rm -rf MeloTTS/.git
+
+COPY model model
+COPY vercel_voix vercel_voix
+ENV PYTHONUNBUFFERED=1 NUMBA_CACHE_DIR=/tmp/numba
+CMD ["python", "vercel_voix/server.py"]
