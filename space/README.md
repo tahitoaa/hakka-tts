@@ -6,7 +6,7 @@ colorTo: yellow
 sdk: docker
 app_port: 7860
 pinned: false
-license: mit
+license: agpl-3.0
 ---
 
 # Synthèse vocale hakka (pinyin → audio)
