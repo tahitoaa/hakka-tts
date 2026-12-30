@@ -219,3 +219,14 @@ Le modèle a besoin de la seconde chose.
 - Syllabes séparées par des espaces, des tirets ou des apostrophes.
 - Tons en exposant (¹…⁶) acceptés, ainsi que les syllabes collées (`a1kiu1`).
 - `ü` (zü, sü, cü) est noté `v` en interne.
+
+## Licence
+
+Le **code** est sous [GNU AGPL v3](LICENSE) (`AGPL-3.0-only`), au nom de
+[tahitoaa](https://github.com/tahitoaa) : vous pouvez le réutiliser et le modifier, à
+condition de garder les mentions d'auteur et de publier le code de votre version,
+même si elle n'est accessible qu'en ligne.
+
+**Les audios, les modèles entraînés avec eux et le lexique Wen Fa en sont exclus** : aucun
+droit de réutilisation n'est accordé sans l'accord de leurs ayants droit.
+Le détail est dans [NOTICE.md](NOTICE.md).
