@@ -1,7 +1,11 @@
 """Service de voix : pinyin hakka -> audio wav, pour la page « Synthèse vocale » du site.
 
 GET /synthesize?texte=…&vitesse=1.00&exp=…&sig=…  ->  audio/wav
+    … &voix=hk-femme (ou hk-homme)            ->  voix de Hong Kong ; texte : caractères|pinyin
 GET /                                         ->  « prêt »
+
+Sans « voix », c'est celle de Tahiti (model/). Les voix de Hong Kong sont celles de
+l'association HKILANG (hkilang.py) ; l'en-tête X-Lecture donne la lecture de Hong Kong.
 
 L'adresse est signée par le site (hakkadbapp/synthese.py), qui la donne aux
 utilisateurs connectés et limite leur nombre d'écoutes. Sans signature valable,
@@ -14,7 +18,7 @@ pas à un service qui s'éteint et se multiplie tout seul.
 
 Réglages (variables d'environnement) : HAKKA_TTS_SECRET (obligatoire, la même
 clé que le site), PORT (80), MODEL_DIR (./model),
-MELO_DIR (./MeloTTS/melo), SITE_ORIGIN (site autorisé à lire les réponses).
+MELO_DIR (./MeloTTS/melo), HKILANG_DIR (./hkilang), SITE_ORIGIN (site autorisé à lire les réponses).
 """
 from __future__ import annotations
 
@@ -35,10 +39,13 @@ from urllib.parse import parse_qs, urlsplit
 ROOT = Path(__file__).resolve().parent.parent
 MODEL_DIR = Path(os.environ.get("MODEL_DIR", ROOT / "model"))
 MELO_DIR = Path(os.environ.get("MELO_DIR", ROOT / "MeloTTS" / "melo"))
+HKILANG_DIR = Path(os.environ.get("HKILANG_DIR", ROOT / "hkilang"))
 SITE_ORIGIN = os.environ.get("SITE_ORIGIN", "https://hakka-tahiti.vercel.app")
 MAX_CHARS = 120  # une phrase : borne le temps de calcul, donc le coût, d'une demande
 SPEEDS = (0.5, 1.5)
+HK_MAX_CHARS = 200  # les caractères en plus de leur pinyin
 PARAMS = {"texte", "vitesse", "exp", "sig"}
+HK_VOICES = {"hk-femme": "female", "hk-homme": "male"}  # voix= ; absente : la voix de Tahiti
 CACHE = "public, max-age=86400, s-maxage=31536000"
 
 SECRET = os.environ.get("HAKKA_TTS_SECRET", "").strip()
@@ -55,22 +62,50 @@ def model():
     return tts, sys.modules["melo.text.hakka"]
 
 
-def signature(secret: str, texte: str, vitesse: str, exp: str) -> str:
-    """La même que dans hakkadbapp/synthese.py du site."""
-    return hmac.new(secret.encode(), f"{exp}\n{vitesse}\n{texte}".encode(), hashlib.sha256).hexdigest()
+_hk: dict = {}
+
+
+def hk_model(voice: str):
+    """Une voix de Hong Kong, chargée à sa première demande signée (sous lock).
+    Une seule des deux en mémoire, l'autre libérée avant : l'instance porte aussi
+    la voix de Tahiti."""
+    if voice not in _hk:
+        from hkilang import HkilangTTS
+
+        _hk.clear()
+        _hk[voice] = HkilangTTS(HKILANG_DIR / "models" / HK_VOICES[voice])
+    return _hk[voice]
+
+
+@lru_cache(maxsize=1)
+def hk_lexicon():
+    from hkilang import Lexicon
+
+    return Lexicon(HKILANG_DIR / "dictionary")
+
+
+def signature(secret: str, texte: str, vitesse: str, exp: str, voix: str = "") -> str:
+    """La même que dans hakkadbapp/synthese.py du site. Sans voix, la signature
+    d'avant les voix de Hong Kong : le site et le service se déploient séparément."""
+    message = f"{exp}\n{vitesse}\n{texte}"
+    if voix:
+        message = f"{voix}\n{message}"
+    return hmac.new(secret.encode(), message.encode(), hashlib.sha256).hexdigest()
 
 
 def signed(query: str, secret: str, now: float) -> dict[str, str] | None:
     """Les paramètres d'une adresse signée par le site et encore valable, sinon None.
     Un paramètre en trop ou en double est refusé : il contournerait le cache."""
     try:
-        q = parse_qs(query, keep_blank_values=True, max_num_fields=len(PARAMS))
+        q = parse_qs(query, keep_blank_values=True, max_num_fields=len(PARAMS) + 1)
     except ValueError:
         return None
-    if set(q) != PARAMS or any(len(v) != 1 for v in q.values()):
+    if set(q) - {"voix"} != PARAMS or any(len(v) != 1 for v in q.values()):
         return None
     q = {k: v[0] for k, v in q.items()}
-    expected = signature(secret, q["texte"], q["vitesse"], q["exp"])
+    if "voix" in q and q["voix"] not in HK_VOICES:
+        return None
+    expected = signature(secret, q["texte"], q["vitesse"], q["exp"], q.get("voix", ""))
     if not hmac.compare_digest(expected.encode(), q["sig"].encode()):
         return None
     return q if q["exp"].isdigit() and int(q["exp"]) > now else None
@@ -81,8 +116,9 @@ def parse(q: dict[str, str]) -> tuple[str, float]:
     text = " ".join(q["texte"].split())
     if not text:
         raise ValueError("Saisir du pinyin hakka, par exemple : ngai² hok⁶")
-    if len(text) > MAX_CHARS:
-        raise ValueError(f"Texte trop long (au plus {MAX_CHARS} caractères).")
+    limit = HK_MAX_CHARS if q.get("voix") else MAX_CHARS
+    if len(text) > limit:
+        raise ValueError(f"Texte trop long (au plus {limit} caractères).")
     try:
         speed = float(q["vitesse"])
     except ValueError:
@@ -93,14 +129,27 @@ def parse(q: dict[str, str]) -> tuple[str, float]:
 
 
 @lru_cache(maxsize=64)
-def to_wav(text: str, speed: float) -> bytes:
-    """Le wav ; ValueError si le pinyin n'est pas reconnu. À appeler sous lock."""
+def to_wav(text: str, speed: float, voice: str = "") -> tuple[bytes, str]:
+    """Le wav, et la lecture de Hong Kong pour ses voix ; ValueError si le texte
+    n'est pas reconnu. À appeler sous lock."""
+    if voice:
+        from hkilang import G2PError, shown
+
+        try:
+            read = hk_lexicon().read(text)
+        except G2PError as e:
+            raise ValueError(f"Texte non reconnu : {e}") from e
+        rate, audio = hk_model(voice)(read, speed=speed)
+        return wav(rate, audio), shown(read)
     tts, g2p = model()
     try:
         g2p.g2p(g2p.text_normalize(text))
     except g2p.G2PError as e:  # syllabe inconnue, ton manquant...
         raise ValueError(f"Pinyin non reconnu : {e}") from e
-    rate, audio = tts(text, speed=speed)
+    return wav(*tts(text, speed=speed)), ""
+
+
+def wav(rate: int, audio) -> bytes:
     out = io.BytesIO()
     with wave.open(out, "wb") as w:
         w.setnchannels(1)
@@ -114,12 +163,15 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     timeout = 60  # une connexion muette ne reste pas ouverte
 
-    def reply(self, status: int, kind: str, body: bytes, cache: str = "no-store") -> None:
+    def reply(self, status: int, kind: str, body: bytes, cache: str = "no-store", reading: str = "") -> None:
         self.send_response(status)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", cache)
         self.send_header("Access-Control-Allow-Origin", SITE_ORIGIN)
+        if reading:
+            self.send_header("X-Lecture", reading)
+            self.send_header("Access-Control-Expose-Headers", "X-Lecture")
         self.end_headers()
         self.wfile.write(body)
 
@@ -139,13 +191,13 @@ class Handler(BaseHTTPRequestHandler):
         try:
             text, speed = parse(q)
             with lock:
-                body = to_wav(text, speed)
+                body, reading = to_wav(text, speed, q.get("voix", ""))
         except ValueError as e:
             return self.error(400, str(e))
         except Exception as e:
             print(f"synthèse en échec pour {q['texte']!r} : {e!r}", file=sys.stderr, flush=True)
             return self.error(500, "La synthèse a échoué.")
-        self.reply(200, "audio/wav", body, CACHE)
+        self.reply(200, "audio/wav", body, CACHE, reading)
 
 
 if __name__ == "__main__":

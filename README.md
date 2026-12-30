@@ -159,6 +159,15 @@ Le service ne répond qu'aux adresses signées par le site, qui demande une
 connexion et limite les écoutes par jour (`synthese.py`). Il refuse les autres
 sans charger le modèle.
 
+**Voix de Hong Kong.** Avec `voix=hk-femme` ou `voix=hk-homme`, la phrase est lue par
+les modèles de l'association [HKILANG](https://hkilang.org) (香港本土語言保育協會), licence MIT :
+[TTS-models](https://github.com/hkilang/TTS-models) et le dictionnaire de
+[TTS](https://github.com/hkilang/TTS), téléchargés à la construction de l'image. Le site
+envoie les caractères et leur pinyin de Tahiti (`我 食|ngai1 shit6`) ; `hkilang.py` lit les
+caractères avec le dictionnaire de Hong Kong. Le pinyin départage seulement leurs
+lectures multiples, et sert pour un caractère absent chez eux.
+Déployer ce service **avant** le site : l'ancien service refuse le paramètre `voix`.
+
 Mesuré sur PC, un seul fil de calcul : environ 1,6 s de processeur par courte
 phrase, 8 s au démarrage, 950 Mo de mémoire. L'image Docker n'a pas encore été
 construite.

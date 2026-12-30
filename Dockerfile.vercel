@@ -7,7 +7,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends git \
 WORKDIR /app
 
 COPY space/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# onnxruntime : pour les voix de Hong Kong seulement.
+RUN pip install --no-cache-dir -r requirements.txt onnxruntime==1.32.0
 
 # MeloTTS au commit de l'entraînement, modifié par patch_melo.py.
 COPY colab colab
@@ -17,6 +18,16 @@ RUN git clone -q https://github.com/myshell-ai/MeloTTS.git \
     && git -C MeloTTS checkout -q 2091453 \
     && python colab/patch_melo.py MeloTTS \
     && rm -rf MeloTTS/.git
+
+# Voix de Hong Kong : modèles et dictionnaire de l'association HKILANG (MIT), à des
+# commits figés, avec leur licence (425 Mo).
+RUN git clone -q --filter=blob:none --no-checkout https://github.com/hkilang/TTS-models.git /tmp/m \
+    && git -C /tmp/m checkout -q 47bffc2fc8c712d4ef37657d04b339f42d13b596 -- hakka LICENSE \
+    && git clone -q --filter=blob:none --no-checkout https://github.com/hkilang/TTS.git /tmp/d \
+    && git -C /tmp/d checkout -q 44252c1cec2dac526e65e3294089e5c1af27d8a1 -- src/res/chars.csv src/res/hakka_words.csv LICENSE \
+    && mkdir hkilang && mv /tmp/m/hakka hkilang/models && mv /tmp/m/LICENSE hkilang/LICENSE \
+    && mv /tmp/d/src/res hkilang/dictionary && mv /tmp/d/LICENSE hkilang/dictionary/LICENSE \
+    && rm -rf /tmp/m /tmp/d
 
 COPY model model
 COPY vercel_voix vercel_voix
