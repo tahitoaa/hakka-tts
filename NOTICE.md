@@ -35,6 +35,10 @@ tests et la documentation de ce dépôt, sauf les exclusions ci-dessous.
 - **Le lexique Wen Fa** : mots, traductions et transcriptions des exports e-reo.
 - **[MeloTTS](https://github.com/myshell-ai/MeloTTS)** et son modèle chinois, téléchargés
   puis modifiés par `colab/patch_melo.py` : licence MIT de leurs auteurs.
+- **[Modèles](https://github.com/hkilang/TTS-models) et [dictionnaire](https://github.com/hkilang/TTS) de HKILANG** (voix de Hong Kong), téléchargés dans
+  l'image du service de voix, et le calcul de `vercel_voix/hkilang.py`, réécrit d'après
+  [hkilang/TTS](https://github.com/hkilang/TTS) : licence MIT, Copyright (c) 2024 香港本土語言保育協會
+  (texte : `vercel_voix/LICENSE-HKILANG`). Modèle VITS2 de [hon9kon9ize](https://hon9kon9ize.com).
 - **`node_modules/`** : `@gradio/client` (ISC) et `fetch-event-stream` (MIT).
 
 ## Contributions

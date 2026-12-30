@@ -38,7 +38,7 @@ VITS/Piper, qu'on peut exporter en ONNX pour une utilisation dans le navigateur
 | 3 | Inventaire du corpus + rapport de couverture (`scripts/prepare_dataset.py`) | fait, lit les exports e_reo |
 | 4 | Conversion audio (`scripts/convert_audio.py`) | fait |
 | 5 | Ajout des symboles et tons hakka au modèle mandarin (`colab/`) | fait, testé hors GPU |
-| 6 | Affinage sur Google Colab (`colab/hakka_tts_colab.ipynb`) | prêt, **jamais lancé** |
+| 6 | Affinage sur Google Colab (`colab/hakka_tts_colab.ipynb`) | lancé une première fois : modèle à 1 000 pas, tons peu fiables |
 | 7 | Démo web : saisie de pinyin → audio (`space/`, Space Docker) | prête, testée avec un modèle factice ; pas encore en ligne |
 
 ## Utilisation
@@ -141,6 +141,36 @@ calcul par courte phrase sur CPU.
 
 L'entraînement, lui, reste sur Colab (ou Kaggle) : le Space gratuit n'a pas de
 GPU et son disque est effacé à chaque redémarrage.
+
+## Voix du site sur Vercel (`vercel_voix/`)
+
+Autre hébergement que le Space : un petit service HTTP (`GET /synthesize?texte=…&vitesse=1`
+→ wav), dans un **projet Vercel à part** du site, pour qu'un plafond de dépenses
+puisse mettre la voix en pause sans couper le site. Les réponses sont gardées
+par le CDN : une réécoute ne refait pas le calcul.
+
+1. Copier `G_hakka.pth` et `config.json` dans `model/` à la racine (hors git).
+2. Variable `HAKKA_TTS_SECRET` : une longue clé au hasard, la même sur ce projet
+   et sur hakka-tahiti.
+3. `vercel --prod` depuis ce dossier : `Dockerfile.vercel` est détecté.
+4. Sur le projet hakka-tahiti : variable `HAKKA_TTS_URL` = adresse du service.
+
+Le service ne répond qu'aux adresses signées par le site, qui demande une
+connexion et limite les écoutes par jour (`synthese.py`). Il refuse les autres
+sans charger le modèle.
+
+**Voix de Hong Kong.** Avec `voix=hk-femme` ou `voix=hk-homme`, la phrase est lue par
+les modèles de l'association [HKILANG](https://hkilang.org) (香港本土語言保育協會), licence MIT :
+[TTS-models](https://github.com/hkilang/TTS-models) et le dictionnaire de
+[TTS](https://github.com/hkilang/TTS), téléchargés à la construction de l'image. Le site
+envoie les caractères et leur pinyin de Tahiti (`我 食|ngai1 shit6`) ; `hkilang.py` lit les
+caractères avec le dictionnaire de Hong Kong. Le pinyin départage seulement leurs
+lectures multiples, et sert pour un caractère absent chez eux.
+Déployer ce service **avant** le site : l'ancien service refuse le paramètre `voix`.
+
+Mesuré sur PC, un seul fil de calcul : environ 1,6 s de processeur par courte
+phrase, 8 s au démarrage, 950 Mo de mémoire. L'image Docker n'a pas encore été
+construite.
 
 ## Corpus e_reo
 

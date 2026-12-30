@@ -1,0 +1,10 @@
+# Présent, il remplace .gitignore : model/ doit partir avec le déploiement.
+.git
+data/
+node_modules/
+tests/
+__pycache__/
+.venv/
+checkpoints/
+.env*
+/hkilang/
